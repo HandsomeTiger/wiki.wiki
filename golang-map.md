@@ -108,11 +108,21 @@ type hmap struct {
 
    buckets    unsafe.Pointer // 桶
    oldbuckets unsafe.Pointer // 旧桶的数组，在扩容的时候会用到
-   nevacuate  uintptr        // 
+   nevacuate  uintptr        // 标识的是搬迁的位置(也可以考虑为搬迁的进度）
 
    extra *mapextra	// 额外信息
 }
 ```
+
+【bmap】
+
+```
+// 桶
+type bmap struct {
+   tophash [8]uint8	//tophash表示这个桶所存放的key的hash值的top部分，每个桶最多可以表示8个tophash，可以存放8组key-vale。用hash的前8位表示tophash。
+}
+```
+
 
 【mapextra】
 
@@ -130,16 +140,6 @@ type mapextra struct {
    nextOverflow *bmap
 }
 ```
-
-【bmap】
-
-```
-// 桶
-type bmap struct {
-   tophash [8]uint8	//tophash表示这个桶所存放的key的hash值的top部分，每个桶最多可以表示8个tophash，可以存放8组key-vale。用hash的前8位表示tophash。
-}
-```
-
 
 
 #### 初始化
@@ -239,7 +239,7 @@ func mapaccess1(t *maptype, h *hmap, key unsafe.Pointer) unsafe.Pointer {
       }
       // 计算出key在oldBuckets中桶的地址
       oldb := (*bmap)(add(c, (hash&m)*uintptr(t.bucketsize)))
-      // 判断旧桶是否已经被清理了
+      // 判断旧桶是否已经被搬运了
       if !evacuated(oldb) {
          b = oldb
       }
@@ -316,7 +316,7 @@ func mapassign(t *maptype, h *hmap, key unsafe.Pointer) unsafe.Pointer {
    }
 
 again:
-	// 确定key所在的桶，如果map正在扩容，需要确保我们正在使用的旧桶已经被清空
+	// 确定key所在的桶，如果map正在扩容，需要确保我们正在使用的旧桶已经被搬运到新桶
    bucket := hash & bucketMask(h.B)
    if h.growing() {
       growWork(t, h, bucket)
@@ -407,33 +407,59 @@ done:
 ```
 
 1. 计算出要写入key的hash值
-2. 计算出key所在的桶，如果map正在扩容，需要保证要使用的旧桶已经被清空
-3. 遍历桶及其链表，根据tophash查找key是否可能存在，并记录找到的第一个空格子的位置
+2. 计算出key所在的桶，如果map正在扩容，需要保证要使用的旧桶已经被搬运，因为新增的值需要放到新桶中去
+3. 遍历桶及其链表，根据tophash查找key是否可能存在，并记录找到的第一个空格子的位置（如果遍历完桶未找到这个key，就会把这个k-v存储在这个空格子）
 4. 如果tophash存在，判断完整的key是否一致。
 5. 如果key存在，则更新值
 6. 如果key不存在，先判断是否需要扩容，如需扩容，先扩容，再重新遍历获取空格子的位置
 7. 如果所有格子都满了，那么需要新增溢出桶
 8. 保存key对应的值
 
+#### map桶的扩容
+
+map在make进行初始化的时候会根据元素的数量，分配桶的数量。
+
+在向map中存入key-value时，如果满足以下条件，会对map进行扩容：
+
+1. 桶的装载因子>6.5，装载因子=count/桶的数量
+2. overflow桶太多，当溢出桶的数量>=普通桶的数量，参考tooManyOverflowBuckets。溢出桶太多会导致扫描时间变长 
+3. 当前状态不是正在扩容的状态
+
+扩容方式：
+
+1. 相同容量扩容，当装载因子<=6.5时，说明是溢出桶太多了，容量不变，仅对桶进行整理。
+2. 2倍容量扩容，当装载因子>6.5时，将桶的数量乘以2进行扩容。
 
 
 
+#### map遍历
 
-#### map是否并发安全？
+【runtime.mapiterinit】
 
-#### map遍历顺序
+【runtime.mapiternext】
 
-#### map使用中的一些异常情况
+map遍历主要调用了这两个方法，需要注意的是在mapiterinit方法中有一行代码`r := uintptr(fastrand())`用来指定从哪个桶开始遍历，这个桶是随机的。
+
+map遍历时是无序的，因为map扩容时会重新整理桶，这样会改变原有的顺序。
+
+
+
+#### map并发安全
+
+map在并发时是不安全的，在mapaccess1和mapassign方法中，也对并发读写的情况进行了判断，如果发生并发读写的情况，就会引发panic。
+
+解决方法有：
+
+1. 加读写锁，sync.WRMutex
+2. 使用sync.Map，sync.Map采用空间换时间的方式，将读写分离，适用于大量读，少量写 的场景
+
+
 
 #### 资料
 
-<https://blog.csdn.net/weixin_30642029/article/details/95332809> 
+[大话图解golang map](https://blog.csdn.net/weixin_30642029/article/details/95332809 )
 
-<https://www.cnblogs.com/-lee/p/12777241.html> 
-
-<https://www.cnblogs.com/-lee/p/12777254.html> 
-
-<https://blog.csdn.net/u011957758/article/details/82846609> 
+[好未来Golang源码系列一：Map实现原理分析](https://blog.csdn.net/weixin_42431577/article/details/112098700 )
 
 
 
