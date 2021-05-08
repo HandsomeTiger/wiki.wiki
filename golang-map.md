@@ -453,7 +453,21 @@ map在并发时是不安全的，在mapaccess1和mapassign方法中，也对并�
 1. 加读写锁，sync.WRMutex
 2. 使用sync.Map，sync.Map采用空间换时间的方式，将读写分离，适用于大量读，少量写 的场景
 
+使用场景：
 
+1. 只读场景：sync.Map > rwmutex >> mutex
+2. 读写场景（边读边写）：rwmutex > mutex >> sync.Map
+3. 读写场景（80%读20%写）：sync.Map > rwmutex > mutex
+4. 读写场景（98%读2%写）：sync.Map > rwmutex >> mutex
+5. 只写场景：sync.Map >> mutex >rwmutex
+
+选择：
+
+1. 对性能要求不高的情况，尽量使用RWmutex
+2. 在高并发时，RWmutex性能下降很快尽量使用sync.Map
+3. 读多写少时使用sync.Map
+4. 读写都多时使用RWmutex
+5. 遍历较多时使用RWmutex
 
 #### 资料
 
