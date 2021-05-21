@@ -23,8 +23,6 @@
 
  3、高效的查询关联数据，尤其是上述的多层关联关系时，传统的关系型数据库，一般来说都是需要做表连接的，对资源的消耗极大。图数据库在这点上做了针对性的优化，防止局部数据的查询引发全部数据的读取。 
 
-<http://3ms.huawei.com/km/blogs/details/9699959> 
-
 
 
 #### ArangoDB程序及其作用
@@ -131,7 +129,6 @@ FOR v IN 1..1 OUTBOUND "Characters/1741" ChildOf
 
 https://blog.csdn.net/xugc2015/article/details/100041238?spm=1001.2014.3001.5501
 
-<http://3ms.huawei.com/km/blogs/details/9338517>
 
 
 
@@ -162,11 +159,6 @@ Primary（DBServer）：存储仓库。管理数据的分片和分片的主从�
 1. 怎样保证一致性？由Agent选举出leader，将数据存储到leader
 2. 如果一个DBServer宕机，如何保证数据一致性？
 
-
-
-<http://3ms.huawei.com/km/blogs/details/6049499> 
-
-<http://3ms.huawei.com/km/blogs/details/5934437> 
 
   
 
@@ -269,16 +261,6 @@ arangorestore --input-directory "dump"
 实体-概念-属性-关系
 
 #### reference
-
-* <http://3ms.huawei.com/km/blogs/details/9880447> 
-* <http://3ms.huawei.com/km/blogs/details/6721507> 
-* <http://3ms.huawei.com/hi/group/2955821/thread_8574938.html?mapId=10397290> 
-
-* <http://3ms.huawei.com/km/blogs/details/6049499> 
-* <http://fangniude.github.io/ArangoDB%E9%9B%86%E7%BE%A4/> 
-* <http://3ms.huawei.com/km/blogs/details/5940175> 
-* <http://3ms.huawei.com/km/blogs/details/9699959> 
-* [图数据库](https://www.cnblogs.com/mantoudev/p/10414495.html )
 
 
 
