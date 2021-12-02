@@ -149,7 +149,7 @@ LEO
 
 
 
-<http://3ms.huawei.com/km/blogs/details/9933357> 
+
 
 第1章 kafka概述
 
